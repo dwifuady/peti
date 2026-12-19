@@ -1,0 +1,9 @@
+# Copy this file to `.cargo/config.toml` for local cross-repo development
+# against a checked-out `studio-shell` workspace.
+
+[patch."https://github.com/dwifuady/studio-shell.git"]
+studio-core = { path = "../studio-shell/crates/studio-core" }
+studio-update = { path = "../studio-shell/crates/studio-update" }
+studio-shell = { path = "../studio-shell/crates/studio-shell" }
+studio-preview = { path = "../studio-shell/crates/studio-preview" }
+studio-mcp = { path = "../studio-shell/crates/studio-mcp" }

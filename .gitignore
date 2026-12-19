@@ -1,0 +1,7 @@
+/target
+.cargo/config.toml
+dist/
+*.log
+*.db
+*.db-wal
+*.db-shm
