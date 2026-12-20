@@ -1,31 +1,55 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Peti app icon — master source (1024x1024).
+  Built as a direct sibling of Larik SQL Studio's and KangPos's icons (same
+  944x944 rx=216 squircle tile, 3-stop diagonal gradient, and #F7F7FB
+  monochrome mark with three fading 0.92 / 0.62 / 0.36 pills).
+
+  The mark is an open storage chest ("peti") cradling three fading object
+  pills, tuned for crisp legibility down to 16 px.
+
+  Consumed by the Rust app (peti-ui):
+    app_icon.png    88x88            title bar / settings mark (include_bytes!)
+    AppIcon.ico     16/24/32/48/256  Win32 exe icon (resource ID 1) + Inno Setup SetupIconFile
+  See README.md next to this file for regeneration.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#1E293B"/>
-      <stop offset="100%" stop-color="#0F172A"/>
-    </linearGradient>
-    <linearGradient id="crateTop" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#60F0C2"/>
-      <stop offset="100%" stop-color="#2FD3A0"/>
-    </linearGradient>
-    <linearGradient id="crateLeft" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#1DA980"/>
-      <stop offset="100%" stop-color="#0E6F56"/>
-    </linearGradient>
-    <linearGradient id="crateRight" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#158464"/>
-      <stop offset="100%" stop-color="#094C3B"/>
+    <linearGradient id="tile" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3B82F6"/>
+      <stop offset="0.55" stop-color="#2563EB"/>
+      <stop offset="1" stop-color="#1844B8"/>
     </linearGradient>
   </defs>
-  <rect x="12" y="12" width="232" height="232" rx="54" fill="url(#bg)" stroke="#2FD3A0" stroke-opacity="0.28" stroke-width="3"/>
-  <!-- Isometric Peti storage chest / crate -->
-  <polygon points="128,58 198,96 128,134 58,96" fill="url(#crateTop)"/>
-  <polygon points="58,96 128,134 128,200 58,162" fill="url(#crateLeft)"/>
-  <polygon points="198,96 128,134 128,200 198,162" fill="url(#crateRight)"/>
-  <!-- Chest lid band & clasp -->
-  <line x1="93" y1="77" x2="163" y2="115" stroke="#0B3E31" stroke-width="6" stroke-linecap="round" opacity="0.45"/>
-  <rect x="118" y="138" width="20" height="22" rx="5" fill="#F8FAFC" opacity="0.92"/>
-  <circle cx="128" cy="148" r="3.5" fill="#0F172A"/>
-  <!-- Subtle edge highlights -->
-  <polyline points="58,96 128,134 198,96" fill="none" stroke="#E2FFF5" stroke-width="2.5" stroke-opacity="0.65" stroke-linejoin="round"/>
+
+  <!-- app tile (matches Larik & KangPos exact squircle geometry) -->
+  <rect x="40" y="40" width="944" height="944" rx="216" fill="url(#tile)"/>
+
+  <!-- glyph, optically centered inside the 944x944 tile (588x556: 62.3% x 58.9%) -->
+  <g transform="translate(0 10)">
+    <!-- three fading object pills rising out of the open chest (0.92 / 0.62 / 0.36 ramp) -->
+    <g fill="#F7F7FB">
+      <rect x="352" y="222" width="320" height="72" rx="36" opacity="0.92"/>
+      <rect x="396" y="350" width="232" height="72" rx="36" opacity="0.62"/>
+      <rect x="352" y="478" width="320" height="72" rx="36" opacity="0.36"/>
+    </g>
+
+    <!-- open peti / storage chest with thick rounded walls and centered clasp notch -->
+    <path d="M 218 424
+             H 314
+             V 604
+             H 440
+             Q 440 658 494 658
+             H 530
+             Q 584 658 584 604
+             H 710
+             V 424
+             H 806
+             V 638
+             Q 806 778 666 778
+             H 358
+             Q 218 778 218 638
+             Z"
+          fill="#F7F7FB"/>
+  </g>
 </svg>
