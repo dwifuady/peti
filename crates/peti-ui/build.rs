@@ -63,7 +63,7 @@ fn main() {
              BEGIN\n\
                  BLOCK \"040904B0\"\n\
                  BEGIN\n\
-                     VALUE \"FileDescription\", \"Peti Object Storage Explorer\"\n\
+                     VALUE \"FileDescription\", \"Peti\"\n\
                      VALUE \"FileVersion\", \"{version}\"\n\
                      VALUE \"InternalName\", \"peti\"\n\
                      VALUE \"LegalCopyright\", \"MIT License\"\n\
