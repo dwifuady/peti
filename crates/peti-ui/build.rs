@@ -63,7 +63,7 @@ fn main() {
              BEGIN\n\
                  BLOCK \"040904B0\"\n\
                  BEGIN\n\
-                     VALUE \"FileDescription\", \"Peti — S3 Object Storage Explorer\"\n\
+                     VALUE \"FileDescription\", \"Peti Object Storage Explorer\"\n\
                      VALUE \"FileVersion\", \"{version}\"\n\
                      VALUE \"InternalName\", \"peti\"\n\
                      VALUE \"LegalCopyright\", \"MIT License\"\n\
@@ -90,6 +90,8 @@ fn main() {
 
     let status = Command::new(&rc_exe)
         .arg("/nologo")
+        .arg("/c")
+        .arg("65001")
         .arg("/fo")
         .arg(&res_file)
         .arg(&rc_file)

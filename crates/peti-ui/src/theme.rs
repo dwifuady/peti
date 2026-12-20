@@ -18,7 +18,7 @@ pub fn apply_peti_theme(mode: ThemePreference, window: Option<&mut Window>, cx: 
 }
 
 pub fn parse_hex_color(hex: &str) -> Hsla {
-    parse_hex_color_or(hex, 0x2FD3A0)
+    parse_hex_color_or(hex, 0x3B82F6)
 }
 
 pub fn format_timestamp(dt: Option<DateTime<Utc>>) -> String {

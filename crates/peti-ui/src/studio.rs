@@ -15,7 +15,8 @@ use gpui_kit::{
     AnyElement, App, AppContext as _, ClipboardItem, Context, Entity, ExternalPaths, FocusHandle,
     Focusable, Image, ImageFormat, InteractiveElement as _, IntoElement, KeyDownEvent, MouseButton,
     MouseDownEvent, ParentElement as _, PathPromptOptions, Pixels, Point, Render, SharedString,
-    StatefulInteractiveElement as _, Styled as _, Subscription, Window, div, px, uniform_list,
+    StatefulInteractiveElement as _, Styled as _, Subscription, Window, WindowControlArea, div,
+    img, px, rgb, transparent_black, uniform_list,
 };
 use peti_core::auth::paste::parse_pasted_credentials;
 use peti_core::auth::presets::find_preset;
@@ -35,9 +36,7 @@ use peti_core::s3::{
 use peti_core::secrets::{SecretStore, space_secret_key};
 use peti_core::storage::{Bookmark, Space, Storage};
 use peti_core::transfers::{TransferItem, TransferManager, collect_upload_targets};
-use studio_core::{
-    DEFAULT_SPACE_COLOR, ThemePreference, WindowMode, WindowPlacementState, workspace_monogram,
-};
+use studio_core::{ThemePreference, WindowMode, WindowPlacementState, workspace_monogram};
 use studio_preview::{
     ImageKind, ImageViewerAction, ImageViewerState, PdfPageMode, PdfViewerAction, PdfViewerState,
     decode_image_bytes, parse_and_render_pdf,
@@ -48,7 +47,10 @@ use studio_shell::rail::{
     RailPeekEffect, RailPeekState, SpaceSwipeGesture, render_rail_container,
     render_rail_peek_trigger, render_rail_top_controls, workspace_icon_name,
 };
-use studio_shell::window::render_arc_studio_top_chrome;
+use studio_shell::window::{
+    ARC_COLLAPSED_CHROME_HEIGHT, render_app_title_bar, render_arc_studio_top_chrome,
+    render_window_controls,
+};
 use uuid::Uuid;
 
 use crate::command_palette::{
@@ -338,7 +340,7 @@ impl PetiView {
     fn active_space_color(&self) -> &str {
         self.active_space()
             .map(|s| s.color.as_str())
-            .unwrap_or(DEFAULT_SPACE_COLOR)
+            .unwrap_or("#3B82F6")
     }
 
     fn active_tab(&self) -> Option<&TabState> {
@@ -520,6 +522,9 @@ impl PetiView {
     }
 
     fn toggle_rail(&mut self, cx: &mut Context<Self>) {
+        if self.spaces.is_empty() {
+            return;
+        }
         self.rail_open = !self.rail_open;
         self.rail_toggle_gen = self.rail_toggle_gen.wrapping_add(1);
         if self.rail_open {
@@ -3203,7 +3208,7 @@ impl PetiView {
         match effect {
             RailPeekEffect::None => {}
             RailPeekEffect::OpenNow => {
-                if self.rail_peek.open() {
+                if !self.spaces.is_empty() && self.rail_peek.open() {
                     cx.notify();
                 }
             }
@@ -3215,7 +3220,8 @@ impl PetiView {
                         ))
                         .await;
                     let _ = this.update(cx, |view, cx| {
-                        if view.rail_peek.on_open_timer_fired(token, !view.rail_open) {
+                        let allow = !view.spaces.is_empty() && !view.rail_open;
+                        if view.rail_peek.on_open_timer_fired(token, allow) {
                             view.rail_peek.open();
                             cx.notify();
                         }
@@ -4062,20 +4068,7 @@ impl PetiView {
                 .justify_center()
                 .p(px(32.0))
                 .gap(px(12.0))
-                .child(
-                    div()
-                        .size(px(52.0))
-                        .rounded(px(14.0))
-                        .bg(arc.space_accent_soft)
-                        .flex()
-                        .items_center()
-                        .justify_center()
-                        .child(
-                            Icon::new(IconName::Cloud)
-                                .size(px(26.0))
-                                .text_color(arc.space_accent),
-                        ),
-                )
+                .child(img(self.app_icon.clone()).size(px(56.0)).rounded(px(14.0)))
                 .child(
                     div()
                         .text_size(px(18.0))
@@ -4090,12 +4083,26 @@ impl PetiView {
                         .child("Connect AWS S3, Cloudflare R2, MinIO, LocalStack, B2, DigitalOcean Spaces, or Wasabi."),
                 )
                 .child(
-                    Button::new("welcome-add-space")
-                        .primary()
-                        .label("New Space")
+                    div()
+                        .id("welcome-add-space")
+                        .mt(px(4.0))
+                        .h(px(34.0))
+                        .px(px(16.0))
+                        .rounded(px(8.0))
+                        .bg(rgb(0x2563EB))
+                        .hover(|s| s.bg(rgb(0x3B82F6)))
+                        .active(|s| s.bg(rgb(0x1D4ED8)))
+                        .flex()
+                        .items_center()
+                        .justify_center()
+                        .cursor_pointer()
+                        .text_size(px(13.0))
+                        .font_weight(gpui_kit::FontWeight::MEDIUM)
+                        .text_color(rgb(0xF7F7FB))
                         .on_click(cx.listener(|this, _, window, cx| {
                             this.open_space_modal(None, None, window, cx);
-                        })),
+                        }))
+                        .child("New Space"),
                 )
                 .into_any_element();
         };
@@ -5286,6 +5293,93 @@ impl PetiView {
             .into_any_element()
     }
 
+    fn render_onboarding_top_chrome(
+        &self,
+        arc: ArcSpaceTheme,
+        palette: StudioPalette,
+        window: &Window,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        if self.view_mode == WorkspaceView::Settings {
+            return render_app_title_bar(
+                "peti-onboarding-settings",
+                IconName::ChevronLeft,
+                &self.app_icon,
+                "Settings",
+                arc,
+                palette,
+                window,
+                cx,
+                cx.listener(|this, _, _, cx| this.close_settings(cx)),
+            );
+        }
+
+        h_flex()
+            .id("peti-onboarding-top-chrome")
+            .w_full()
+            .h(px(ARC_COLLAPSED_CHROME_HEIGHT))
+            .flex_shrink_0()
+            .items_center()
+            .bg(transparent_black())
+            .child(
+                h_flex()
+                    .id("peti-onboarding-drag-region")
+                    .flex_1()
+                    .min_w_0()
+                    .h_full()
+                    .pl(px(12.0))
+                    .items_center()
+                    .gap(px(8.0))
+                    .window_control_area(WindowControlArea::Drag)
+                    .child(img(self.app_icon.clone()).size(px(16.0)).rounded(px(4.0)))
+                    .child(
+                        div()
+                            .text_size(px(12.5))
+                            .font_weight(gpui_kit::FontWeight::MEDIUM)
+                            .text_color(arc.chrome_text_secondary)
+                            .truncate()
+                            .child("Peti"),
+                    ),
+            )
+            .child(
+                div()
+                    .id("peti-onboarding-settings-btn")
+                    .size(px(28.0))
+                    .flex_shrink_0()
+                    .mr(px(4.0))
+                    .rounded(px(8.0))
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .cursor_pointer()
+                    .hover(|s| s.bg(arc.tab_hover_bg))
+                    .active(|s| s.bg(arc.dock_active_bg))
+                    .on_mouse_down(MouseButton::Left, |_, window, cx| {
+                        window.prevent_default();
+                        cx.stop_propagation();
+                    })
+                    .on_click(cx.listener(|this, _, _, cx| {
+                        this.view_mode = WorkspaceView::Settings;
+                        cx.notify();
+                    }))
+                    .child(
+                        Icon::new(IconName::Settings)
+                            .size(px(14.5))
+                            .text_color(arc.chrome_text_secondary),
+                    ),
+            )
+            .child(render_window_controls(
+                "peti-onboarding",
+                arc.chrome_text_secondary,
+                arc.tab_hover_bg,
+                arc.dock_active_bg,
+                arc.chrome_text,
+                window,
+                cx,
+            ))
+            .into_any_element()
+    }
+
     fn render_settings_canvas(
         &self,
         arc: ArcSpaceTheme,
@@ -5373,40 +5467,51 @@ impl Render for PetiView {
         let arc = ArcSpaceTheme::for_window(&space_color, self.theme_pref, window);
         let palette = StudioPalette::for_window(self.theme_pref, window);
 
-        let top_chrome = render_arc_studio_top_chrome(
-            "Peti",
-            self.rail_open,
-            &self.app_icon,
-            None,
-            arc,
-            window,
-            cx,
-            cx.listener(|this, _, _, cx| this.toggle_rail(cx)),
-            cx.listener(|this, _, window, cx| {
-                this.open_command_palette(window, cx);
-            }),
-        );
+        let is_onboarding = self.spaces.is_empty();
+        let show_docked_rail = !is_onboarding && self.rail_open;
+        let allow_rail_peek = !is_onboarding && !self.rail_open;
+
+        let top_chrome = if is_onboarding {
+            self.render_onboarding_top_chrome(arc, palette, window, cx)
+        } else {
+            render_arc_studio_top_chrome(
+                "Peti",
+                self.rail_open,
+                &self.app_icon,
+                None,
+                arc,
+                window,
+                cx,
+                cx.listener(|this, _, _, cx| this.toggle_rail(cx)),
+                cx.listener(|this, _, window, cx| {
+                    this.open_command_palette(window, cx);
+                }),
+            )
+        };
 
         let canvas_content = match self.view_mode {
             WorkspaceView::Browser => self.render_browser_canvas(arc, palette, cx),
             WorkspaceView::Settings => self.render_settings_canvas(arc, palette, window, cx),
         };
 
-        let peek_overlay = if !self.rail_open {
+        let peek_overlay = if allow_rail_peek {
             self.rail_peek
-                .sample_overlay_render(self.rail_open, window, cx)
+                .sample_overlay_render(show_docked_rail, window, cx)
         } else {
             None
         };
 
-        let docked_rail = if self.rail_open {
+        let docked_rail = if show_docked_rail {
             Some(self.render_rail(arc, palette, None, window, cx))
         } else {
             None
         };
 
-        let overlay_rail =
-            peek_overlay.map(|peek| self.render_rail(arc, palette, Some(peek), window, cx));
+        let overlay_rail = if allow_rail_peek {
+            peek_overlay.map(|peek| self.render_rail(arc, palette, Some(peek), window, cx))
+        } else {
+            None
+        };
 
         let ctx_menu_el = self
             .row_context_menu
@@ -5520,23 +5625,22 @@ impl Render for PetiView {
                     .h_full()
                     .overflow_hidden()
                     .child(top_chrome)
-                    .child(render_rounded_canvas(self.rail_open, arc, canvas_content)),
+                    .child(render_rounded_canvas(show_docked_rail, arc, canvas_content)),
             )
-            .when(!self.rail_open, |root| {
+            .when(allow_rail_peek, |root| {
                 root.child(render_rail_peek_trigger(
                     cx.listener(|this, hovered: &bool, _, cx| {
+                        let allow = !this.spaces.is_empty() && !this.rail_open;
                         let eff = if *hovered {
-                            this.rail_peek
-                                .on_trigger_enter(!this.rail_open, Instant::now())
+                            this.rail_peek.on_trigger_enter(allow, Instant::now())
                         } else {
                             this.rail_peek.on_trigger_exit(false)
                         };
                         this.handle_rail_peek_effect(eff, cx);
                     }),
                     cx.listener(|this, _, _, cx| {
-                        let eff = this
-                            .rail_peek
-                            .on_trigger_move(!this.rail_open, Instant::now());
+                        let allow = !this.spaces.is_empty() && !this.rail_open;
+                        let eff = this.rail_peek.on_trigger_move(allow, Instant::now());
                         this.handle_rail_peek_effect(eff, cx);
                     }),
                 ))
